@@ -1,0 +1,15 @@
+import {spline} from './geom.mjs';
+// The bowline follows the crossings in https://commons.wikimedia.org/wiki/File:Palstek_innen.jpg. Joining its
+// ends behind the eye gives two trefoils, as in Kauffman's notes (homepages.math.uic.edu/~kauffman/Tots/Knots.htm).
+// Joining them in front gives 6_3.
+// Loose layouts, viewed from the front with +z toward the viewer. Units are rope-relative, scaled later.
+// "far" closes the open rope well away from the knot so its type can be checked.
+export const KNOTS={
+  overhand:{ctrl:[[0,7,0],[0,4,0],[0,2.4,-0.1],[-0.25,1.3,-0.45],[-1.1,-0.1,-0.1],[-0.9,-1.4,0],[0.3,-1.75,-0.3],[1.5,-0.9,0.1],[1.45,0.6,0.4],[0.3,1.35,0.5],[-0.9,1.15,0.1],[-1.75,0.35,-0.6],[-1.2,-0.45,-0.95],[-0.2,-0.75,-0.1],[0.35,-1.6,0.65],[0.6,-3,0.3],[0.6,-5,0]],
+    far:[[0.6,-60,0],[60,-60,3],[60,60,3],[0,60,0]],alex:3},
+  bowline:{ctrl:[
+    [0,7,0],[0,4,0],[0,2.2,0],[-0.02,1.0,-0.05],[0.05,0,-0.35],[0.8,-1.0,-0.2],[1.9,-0.1,0.1],[1.1,1.05,0.1],[0.1,0.3,0.4],[-0.6,-0.9,0.2],
+    [-1.6,-3.2,0],[-0.6,-5.6,0],[1.4,-5.9,0],[2.6,-4,0],[1.7,-2,-0.5],[1.15,-0.8,-0.75],[1.0,0.1,0.1],[0.95,1.1,0.75],[0.6,2.1,0],[0,2.35,-0.75],[-0.75,1.8,0],[-0.3,1.05,0.8],[0.45,0.45,0.6],[0.65,-0.2,-0.2],[0.5,-1.2,-0.8],[0.5,-2.6,-0.5]],
+    far:[[0.5,-3,-6],[0.5,-3,-60],[60,60,-60],[0,60,0]],alex:9},
+};
+export const line=(k,n=160)=>spline(KNOTS[k].ctrl,n);
