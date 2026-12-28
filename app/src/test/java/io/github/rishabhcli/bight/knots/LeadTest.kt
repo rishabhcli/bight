@@ -1,0 +1,42 @@
+package io.github.rishabhcli.bight.knots
+
+import java.io.File
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class LeadTest {
+    private val knots = Knot.parse(JSONObject(File("src/main/assets/knots.json").readText())).second
+
+    /** Walk the hand along the real path, multiplied by [gain], as a far pinch would. */
+    private fun walk(knot: Knot, gain: Float, depth: Boolean, flip: Boolean = false): Pair<Lead, Set<Lead.Feel>> {
+        val lead = Lead(knot); val a = FloatArray(3); val b = FloatArray(3); val seen = mutableSetOf<Lead.Feel>()
+        knot.point(Knot.START, a)
+        var t = Knot.START
+        while (t < 1f) {
+            t += 0.002f; knot.point(t, b)
+            val z = if (flip) a[2] - b[2] else b[2] - a[2]
+            seen += lead.by((b[0] - a[0]) * gain, (b[1] - a[1]) * gain, z * gain, depth); b.copyInto(a)
+        }
+        return lead to seen
+    }
+
+    @Test fun `a hand that follows the path ties every knot`() = knots.forEach { assertEquals(it.id, 1f, walk(it, 1f, depth = true).first.laid) }
+
+    @Test fun `a far pinch that moves faster than the rope still ties it`() =
+        listOf(1.3f, 1.8f, 2.5f).forEach { g -> knots.forEach { assertTrue("${it.id} at $g", walk(it, g, depth = false).first.laid > 0.97f) } }
+
+    @Test fun `going in front where the tail should go behind is caught`() = knots.forEach {
+        val (lead, seen) = walk(it, 1f, depth = true, flip = true)
+        assertTrue(it.id, Lead.Feel.WRONG_SIDE in seen && lead.laid < 1f)
+    }
+
+    @Test fun `the tail never moves back or skips ahead`() = knots.forEach { k ->
+        val lead = Lead(k); var last = lead.laid
+        for (i in 0 until 4000) {
+            lead.by(((i * 7919) % 13 - 6) / 400f, ((i * 104729) % 11 - 5) / 400f, ((i * 1299709) % 9 - 4) / 400f, i % 2 == 0)
+            assertTrue(lead.laid >= last && lead.laid - last <= 0.036f); last = lead.laid
+        }
+    }
+}

@@ -1,0 +1,81 @@
+package io.github.rishabhcli.bight.content
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import io.github.rishabhcli.bight.knots.Knot
+import io.github.rishabhcli.bight.knots.Lead
+
+/** Everything the learner can change: which knot, how far along it is, and who is moving the rope. */
+class Bench(val knots: List<Knot>) {
+    var index by mutableIntStateOf(knots.indexOfFirst { it.id == "bowline" }.coerceAtLeast(0)); private set
+    /** Share of the rope already in place, then how tight the finished knot is. */
+    var laid by mutableFloatStateOf(Knot.START); private set
+    var tight by mutableFloatStateOf(0f); private set
+    var hands by mutableStateOf(false); private set
+    private var feel by mutableStateOf(Lead.Feel.WAITING)
+    private var targetLaid by mutableFloatStateOf(Knot.START)
+    private var targetTight by mutableFloatStateOf(0f)
+    private var front by mutableStateOf(false)
+    private var lead: Lead? = null
+    private var dirty = true
+    /** Depth counts only when a hand is close enough to reach in and out. */
+    var depth = false
+
+    val knot get() = knots[index]
+    val step get() = knot.stepAt(laid)
+    val finished get() = laid >= 1f && tight >= 1f
+    val canGoBack get() = laid > Knot.START + 0.002f || tight > 0f
+    val message: String
+        get() = when {
+            finished -> "Check it against the rope in your hands."
+            hands && feel == Lead.Feel.WRONG_SIDE -> if (front) "Other side. Pass in front of this strand." else "Other side. Pass behind this strand."
+            hands && laid <= Knot.START + 0.001f -> "Pinch the blue handle and lead it along the line."
+            step >= knot.steps.size -> knot.finish
+            else -> knot.steps[step].text
+        }
+
+    fun choose(i: Int) { index = i; hands = false; reset() }
+    fun next() {
+        lead = null
+        if (step < knot.steps.size) targetLaid = knot.steps[step].to else { targetLaid = 1f; targetTight = 1f }
+    }
+    fun back() {
+        lead = null; feel = Lead.Feel.WAITING
+        if (tight > 0f) { targetTight = 0f; return }
+        val i = knot.steps.indexOfLast { it.to < laid - 0.01f }
+        targetLaid = if (i < 0) Knot.START else knot.steps[i].to
+    }
+    fun toggleHands() { hands = !hands; if (hands) reset() }
+    private fun reset() { laid = Knot.START; targetLaid = laid; tight = 0f; targetTight = 0f; feel = Lead.Feel.WAITING; lead = null; dirty = true }
+
+    fun grab() { if (!hands || laid >= 1f) return; targetLaid = laid; lead = Lead(knot, laid) }
+    fun drag(x: Float, y: Float, z: Float) {
+        val l = lead ?: return
+        feel = l.by(x, y, z, depth); front = l.shouldBeFront
+        laid = l.laid; targetLaid = laid; dirty = true
+        if (feel == Lead.Feel.DONE) { lead = null; targetTight = 1f }
+    }
+    fun release() { lead = null }
+
+    /** Advance the animation. False when nothing moved, so the mesh can be left alone. */
+    fun tick(seconds: Float): Boolean {
+        val moved = dirty || laid != targetLaid || tight != targetTight
+        if (tight > targetTight || laid == targetLaid) tight = toward(tight, targetTight, seconds / 2.4f)
+        if (tight == 0f || targetLaid >= laid) laid = toward(laid, targetLaid, seconds * 0.13f)
+        dirty = false
+        return moved
+    }
+    private fun toward(a: Float, b: Float, by: Float) = if (a < b) minOf(b, a + by) else maxOf(b, a - by)
+
+    fun shape(out: FloatArray) = if (tight > 0f) knot.tighten(tight, out) else knot.trace(laid, out)
+    fun guide(out: FloatArray): Boolean {
+        val to = knot.steps.getOrNull(step)?.to ?: return false
+        if (to - laid < 0.01f) return false
+        knot.path(laid, to, out)
+        return true
+    }
+    fun edge(out: FloatArray): Boolean { knot.point(laid, out); return hands && laid < 1f }
+}

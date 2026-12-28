@@ -2,21 +2,35 @@ package io.github.rishabhcli.bight.knots
 
 import android.content.Context
 import kotlin.math.sqrt
+import org.json.JSONArray
 import org.json.JSONObject
 
+class Step(val to: Float, val text: String)
+
+/** One place where the tail passes another strand. [at] and [other] are positions along the rope, 0 to 1. */
+class Pass(val at: Float, val other: Float, val front: Boolean)
+
 /** A finished knot as a centerline in metres, evenly spaced from the standing end to the tail. */
-class Knot(val id: String, private val points: FloatArray) {
+class Knot(
+    val id: String,
+    val name: String,
+    val use: String,
+    val finish: String,
+    val steps: List<Step>,
+    val passes: List<Pass>,
+    private val points: FloatArray,
+    private val tight: List<FloatArray>,
+) {
     private val count = points.size / 3
     private val spacing = distance(0, 1)
     val length = spacing * (count - 1)
 
     /**
-     * The rope part-way through tying. The first [progress] of it already lies where it will end up.
+     * The rope part-way through tying. The first [laid] of it already lies where it will end up.
      * The rest has not been led through yet, so it hangs from the leading edge.
      */
-    fun trace(progress: Float, out: FloatArray) {
+    fun trace(laid: Float, out: FloatArray) {
         val rows = out.size / 3
-        val laid = START + (1f - START) * progress.coerceIn(0f, 1f)
         val edge = laid * (count - 1)
         val i = edge.toInt().coerceAtMost(count - 2)
         val f = edge - i
@@ -39,6 +53,40 @@ class Knot(val id: String, private val points: FloatArray) {
         }
     }
 
+    /** The knot being pulled tight, from 0 (loose) to 1. Every frame was checked by tools/export.mjs. */
+    fun tighten(amount: Float, out: FloatArray) {
+        val rows = out.size / 3
+        val at = amount.coerceIn(0f, 1f) * tight.size
+        val i = at.toInt().coerceAtMost(tight.size - 1)
+        val a = if (i == 0) points else tight[i - 1]
+        val b = tight[i]
+        val mix = at - i
+        for (r in 0 until rows) {
+            val t = r.toFloat() / (rows - 1) * (count - 1)
+            val k = t.toInt().coerceAtMost(count - 2)
+            val g = t - k
+            for (axis in 0..2) {
+                val u = a[k * 3 + axis] * (1 - g) + a[k * 3 + 3 + axis] * g
+                val v = b[k * 3 + axis] * (1 - g) + b[k * 3 + 3 + axis] * g
+                out[r * 3 + axis] = u * (1 - mix) + v * mix
+            }
+        }
+    }
+
+    /** The stretch of path from [from] to [to], for the guide line. */
+    fun path(from: Float, to: Float, out: FloatArray) {
+        val rows = out.size / 3
+        for (r in 0 until rows) point(from + (to - from) * r / (rows - 1), out, r * 3)
+    }
+
+    fun point(at: Float, out: FloatArray, offset: Int = 0) {
+        val t = at.coerceIn(0f, 1f) * (count - 1)
+        val i = t.toInt().coerceAtMost(count - 2)
+        for (axis in 0..2) out[offset + axis] = lerp(i, axis, t - i)
+    }
+
+    fun stepAt(laid: Float) = steps.indexOfFirst { laid < it.to - 1e-3f }.let { if (it < 0) steps.size else it }
+
     private fun lerp(i: Int, axis: Int, f: Float) = points[i * 3 + axis] * (1 - f) + points[i * 3 + 3 + axis] * f
     private fun distance(a: Int, b: Int): Float {
         val x = points[a * 3] - points[b * 3]; val y = points[a * 3 + 1] - points[b * 3 + 1]; val z = points[a * 3 + 2] - points[b * 3 + 2]
@@ -50,12 +98,24 @@ class Knot(val id: String, private val points: FloatArray) {
         const val START = 0.16f
         private const val BEND = 0.09f
 
+        private fun floats(a: JSONArray) = FloatArray(a.length()) { a.getDouble(it).toFloat() }
+
         fun load(context: Context): Pair<Float, List<Knot>> {
-            val json = JSONObject(context.assets.open("knots.json").bufferedReader().use { it.readText() })
+            return parse(JSONObject(context.assets.open("knots.json").bufferedReader().use { it.readText() }))
+        }
+
+        fun parse(json: JSONObject): Pair<Float, List<Knot>> {
             val knots = json.getJSONObject("knots")
             return json.getDouble("radius").toFloat() to knots.keys().asSequence().map { id ->
-                val p = knots.getJSONObject(id).getJSONArray("points")
-                Knot(id, FloatArray(p.length()) { p.getDouble(it).toFloat() })
+                val k = knots.getJSONObject(id)
+                val steps = k.getJSONArray("steps"); val passes = k.getJSONArray("passes"); val tight = k.getJSONArray("tight")
+                Knot(
+                    id, k.getString("name"), k.getString("use"), k.getString("finish"),
+                    List(steps.length()) { steps.getJSONObject(it).run { Step(getDouble("to").toFloat(), getString("text")) } },
+                    List(passes.length()) { passes.getJSONObject(it).run { Pass(getDouble("at").toFloat(), getDouble("other").toFloat(), getBoolean("front")) } },
+                    floats(k.getJSONArray("points")),
+                    List(tight.length()) { floats(tight.getJSONArray(it)) },
+                )
             }.toList()
         }
     }

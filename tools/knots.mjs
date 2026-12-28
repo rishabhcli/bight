@@ -6,10 +6,18 @@ import {spline} from './geom.mjs';
 // "far" closes the open rope well away from the knot so its type can be checked.
 export const KNOTS={
   overhand:{ctrl:[[0,7,0],[0,4,0],[0,2.4,-0.1],[-0.25,1.3,-0.45],[-1.1,-0.1,-0.1],[-0.9,-1.4,0],[0.3,-1.75,-0.3],[1.5,-0.9,0.1],[1.45,0.6,0.4],[0.3,1.35,0.5],[-0.9,1.15,0.1],[-1.75,0.35,-0.6],[-1.2,-0.45,-0.95],[-0.2,-0.75,-0.1],[0.35,-1.6,0.65],[0.6,-3,0.3],[0.6,-5,0]],
-    far:[[0.6,-60,0],[60,-60,3],[60,60,3],[0,60,0]],alex:3},
+    far:[[0.6,-60,0],[60,-60,3],[60,60,3],[0,60,0]],alex:3,
+    name:'Overhand knot',use:'Stops a rope end from pulling through a hole. Every other knot here starts from it.',
+    tight:{pull:[[0,1,0],[0,-1,0]],reach:9},
+    steps:[[0.67,'Make a loop. The tail crosses in front of the standing part.'],[0.80,'Take the tail behind the loop.'],[1,'Bring it through the loop to the front.']],
+    finish:'Pull both ends.'},
   bowline:{ctrl:[
     [0,7,0],[0,4,0],[0,2.2,0],[-0.02,1.0,-0.05],[0.05,0,-0.35],[0.8,-1.0,-0.2],[1.9,-0.1,0.1],[1.1,1.05,0.1],[0.1,0.3,0.4],[-0.6,-0.9,0.2],
     [-1.6,-3.2,0],[-0.6,-5.6,0],[1.4,-5.9,0],[2.6,-4,0],[1.7,-2,-0.5],[1.15,-0.8,-0.75],[1.0,0.1,0.1],[0.95,1.1,0.75],[0.6,2.1,0],[0,2.35,-0.75],[-0.75,1.8,0],[-0.3,1.05,0.8],[0.45,0.45,0.6],[0.65,-0.2,-0.2],[0.5,-1.2,-0.8],[0.5,-2.6,-0.5]],
-    far:[[0.5,-3,-6],[0.5,-3,-60],[60,60,-60],[0,60,0]],alex:9},
+    far:[[0.5,-3,-6],[0.5,-3,-60],[60,60,-60],[0,60,0]],alex:9,
+    name:'Bowline',use:'A fixed loop that will not slip, and still comes undone after a heavy pull.',
+    tight:{pull:[[0,1,0],[0,-0.6,0]],reach:5,hold:[118,119,120,121,122]},
+    steps:[[0.43,'Make a small loop. The rope crosses in front of the standing part.'],[0.735,'Leave a big loop below, as wide as you need.'],[0.82,'Come up through the small loop from behind.'],[0.86,'Go behind the standing part.'],[0.91,'Come round to the front.'],[1,'Go back down through the small loop.']],
+    finish:'Hold the big loop and pull the standing part.'},
 };
 export const line=(k,n=160)=>spline(KNOTS[k].ctrl,n);

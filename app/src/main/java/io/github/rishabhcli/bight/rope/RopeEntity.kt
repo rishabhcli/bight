@@ -6,22 +6,25 @@ import com.pico.spatial.core.ecs.resource.MeshIndexSizeType
 import com.pico.spatial.core.ecs.resource.MeshResource
 import com.pico.spatial.core.ecs.resource.MeshVertexAttribute
 import com.pico.spatial.core.ecs.resource.MeshVertexAttributeType
+import com.pico.spatial.core.ecs.resource.BlendingMode
 import com.pico.spatial.core.ecs.resource.PhysicallyBasedMaterial
 import com.pico.spatial.core.ecs.resource.PrimitiveType
 import com.pico.spatial.core.ecs.resource.RawMesh
 import com.pico.spatial.core.ecs.resource.RawMeshDescriptorBuilder
 import com.pico.spatial.core.ecs.resource.RawMeshStreamAttribute
 import com.pico.spatial.core.ecs.resource.RawMeshStreamLayout
+import com.pico.spatial.core.ecs.resource.UnlitMaterial
 import com.pico.spatial.core.math.Color4
 import com.pico.spatial.core.math.Vector3
 
 /** One rope on screen. The mesh is created once and its vertices are rewritten whenever the rope moves. */
-class Rope(rows: Int, radius: Float, first: FloatArray, color: Color4) {
+class Rope(rows: Int, radius: Float, first: FloatArray, color: Color4, guide: Boolean = false) {
     private val tube = Tube(rows, radius = radius)
     private val mesh: MeshResource = create(first)
     val entity = ModelEntity(
         mesh,
-        PhysicallyBasedMaterial.create().apply { setBaseColor(color); setRoughness(0.75f); setMetallic(0f) },
+        if (guide) UnlitMaterial.create(BlendingMode.TRANSPARENT).apply { setBaseColor(color) }
+        else PhysicallyBasedMaterial.create().apply { setBaseColor(color); setRoughness(0.75f); setMetallic(0f) },
     )
 
     fun update(line: FloatArray) = mesh.updateRawMeshVertexBuffer(0) { tube.write(line, it) }
