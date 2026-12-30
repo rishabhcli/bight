@@ -124,4 +124,24 @@ class LeadTest {
             if (frame == 0 && k.id == "bowline") assertTrue(path[135*3] > path[70*3] + .015f)
         }
     }
+    @Test fun wrongWayDragExplainsTheRecoveryAndAllowsANewGrip() {
+        val b = io.github.rishabhcli.bight.content.Bench(knots)
+        b.toggleHands(); b.grab(); b.drag(0f, .08f, 0f)
+        assertTrue(b.retry && b.message.contains("Release"))
+        b.release(); b.grab()
+        assertTrue(!b.retry)
+        b.drag(0f, -.03f, 0f)
+        assertTrue(b.laid > Knot.START)
+    }
+
+    @Test fun incorrectQuizAnswerKeepsTheGrannyUntilTheUpperTurnChanges() {
+        val b = io.github.rishabhcli.bight.content.Bench(knots)
+        b.challenge(); b.answer(false)
+        assertTrue(b.quiz && b.retry && b.knot.id == "granny")
+        b.answer(true)
+        assertTrue(!b.quiz && !b.retry && b.knot.id == "reef" && b.laid == 1f)
+        b.next(); b.tick(3f)
+        assertTrue(b.finished)
+        b.preview(); assertEquals(Knot.START, b.laid)
+    }
 }

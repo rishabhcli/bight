@@ -10,7 +10,7 @@ import io.github.rishabhcli.bight.knots.Lead
 
 /** Everything the learner can change: which knot, how far along it is, and who is moving the rope. */
 class Bench(val knots: List<Knot>) {
-    var index by mutableIntStateOf(knots.indexOfFirst { it.id == "bowline" }.coerceAtLeast(0)); private set
+    var index by mutableIntStateOf(knots.indexOfFirst { it.id == "overhand" }.coerceAtLeast(0)); private set
     /** Share of the rope already in place, then how tight the finished knot is. */
     var laid by mutableFloatStateOf(Knot.START); private set
     var tight by mutableFloatStateOf(0f); private set
@@ -42,13 +42,16 @@ class Bench(val knots: List<Knot>) {
     val step get() = knot.stepAt(laid)
     val finished get() = laid >= 1f && tight >= 1f
     val canGoBack get() = laid > Knot.START + 0.002f || tight > 0f
+    val retry get() = (quiz && response.isNotEmpty()) || (hands &&
+        (feel == Lead.Feel.WRONG_SIDE || feel == Lead.Feel.OFF_PATH))
     val message: String
         get() = when {
             response.isNotEmpty() -> response
-            quiz -> "The lower turn starts with orange in front. Which half needs reversing to make a reef knot?"
-            finished -> "Check it against the rope in your hands."
-            hands && feel == Lead.Feel.WRONG_SIDE -> if (front) "Other side. Pass in front of this strand." else "Other side. Pass behind this strand."
-            hands && laid <= Knot.START + 0.001f -> "Pinch the blue handle and lead it along the line."
+            quiz -> "Which half should change to make a reef knot? Follow orange on the left."
+            finished -> "Drag the rope to check the crossings, or try the next knot."
+            hands && feel == Lead.Feel.OFF_PATH -> "Off the line. Release, pinch the blue dot again and follow the curve."
+            hands && feel == Lead.Feel.WRONG_SIDE -> if (front) "Bring the dot toward you, in front of the strand." else "Move the dot away from you, behind the crossing."
+            hands && laid <= Knot.START + 0.001f -> "Pinch the blue dot. Trace the line, then release to pause."
             step >= knot.steps.size -> knot.finish
             else -> knot.steps[step].text
         }
@@ -60,10 +63,10 @@ class Bench(val knots: List<Knot>) {
         quiz = true; laid = 1f; targetLaid = 1f
     }
     fun answer(upper: Boolean) {
-        if (!upper) { response = "The lower half is right. Follow orange around the upper turn."; return }
+        if (!upper) { response = "Keep the lower half. Orange goes behind blue at the top left. Try the upper half."; return }
         choose(knots.indexOfFirst { it.id == "reef" })
         laid = 1f; targetLaid = 1f
-        response = "Right. This is the reef. Orange now crosses in front at both turns on the left."
+        response = "Correct. Orange now crosses in front at both turns on the left."
     }
     fun choose(i: Int) { quiz = false; response = ""; index = i; hands = false; reset() }
     fun preview() {
@@ -74,7 +77,7 @@ class Bench(val knots: List<Knot>) {
     }
     fun next() {
         response = ""
-        lead = null
+        lead = null; feel = Lead.Feel.WAITING
         if (step < knot.steps.size) targetLaid = knot.steps[step].to else { targetLaid = 1f; targetTight = 1f }
     }
     fun back() {
@@ -87,7 +90,7 @@ class Bench(val knots: List<Knot>) {
     fun toggleHands() { release(); dirty = true; hands = !hands; if (hands) reset() }
     private fun reset() { yaw = 0f; response = ""; laid = Knot.START; targetLaid = laid; tight = 0f; targetTight = 0f; feel = Lead.Feel.WAITING; lead = null; dirty = true }
 
-    fun grab() { if (!hands || laid >= 1f) return; targetLaid = laid; lead = Lead(knot, laid) }
+    fun grab() { if (!hands || laid >= 1f) return; targetLaid = laid; feel = Lead.Feel.WAITING; lead = Lead(knot, laid) }
     fun drag(x: Float, y: Float, z: Float) {
         val l = lead ?: return
         feel = l.by(x, y, z, depth); front = l.shouldBeFront

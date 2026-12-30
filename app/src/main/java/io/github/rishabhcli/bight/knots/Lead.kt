@@ -8,7 +8,7 @@ import kotlin.math.sqrt
  * No Android types here, so the rules can be tested on their own.
  */
 class Lead(private val knot: Knot, start: Float = Knot.START) {
-    enum class Feel { MOVING, WAITING, WRONG_SIDE, DONE }
+    enum class Feel { MOVING, WAITING, OFF_PATH, WRONG_SIDE, DONE }
 
     /** Where the hand is, in the knot's own space. */
     val hand = FloatArray(3).also { knot.point(start, it) }
@@ -64,7 +64,7 @@ class Lead(private val knot: Knot, start: Float = Knot.START) {
                 if (at >= stop || kotlin.math.hypot(x - p[0], y - p[1]) < 0.005f) { laid = maxOf(laid, stop); shouldBeFront = pass.front; return Feel.WRONG_SIDE }
             }
         }
-        if (at <= laid) return Feel.WAITING
+        if (at <= laid) return if (best > .038f) Feel.OFF_PATH else Feel.WAITING
         laid = if (at > 0.995f) 1f else at
         return if (laid >= 1f) Feel.DONE else Feel.MOVING
     }

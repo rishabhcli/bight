@@ -67,7 +67,7 @@ fun HomeStage() {
     val rope = remember { bench.shape(line); Rope(ROWS, radius, line, Color4(0.86f, 0.33f, 0.16f, 1f)) }
     val otherLine = remember { line.copyOf() }
     val other = remember { Rope(ROWS, radius, otherLine, Color4(0.055f, 0.36f, 0.81f, 1f)) }
-    val guide = remember { bench.guide(guideLine); Rope(GUIDE_ROWS, radius * 0.45f, guideLine, Color4(0.55f, 0.9f, 1f, 0.55f), guide = true) }
+    val guide = remember { bench.guide(guideLine); Rope(GUIDE_ROWS, radius * 0.52f, guideLine, Color4(0.45f, 0.95f, 1f, 0.85f), guide = true) }
     val post = remember {
         ModelEntity(MeshResource.createCylinder(0.46f, knots.maxOf { it.post }), PhysicallyBasedMaterial.create().apply {
             setBaseColor(Color4(0.12f, 0.23f, 0.26f, 1f)); setRoughness(0.72f)
@@ -132,7 +132,7 @@ fun HomeStage() {
                 components.set(DirectionalLightComponent(Color4(1f, 0.96f, 0.9f, 1f), 4000f, false))
             })
             attachments.entity(PANEL)?.let {
-                it.components[TransformComponent::class.java]?.setPosition(Vector3(0.415f, 1.64f, -1.0f))
+                it.components[TransformComponent::class.java]?.setPosition(Vector3(0.347f, 1.64f, -1.0f))
                 content.addEntity(it)
             }
             var lastKnot = bench.knot
@@ -167,26 +167,40 @@ private fun Panel(bench: Bench) {
     val knot = bench.knot
     val step = bench.step
     Column(
-        Modifier.width(486.dp).background(Color(0xE6121A1C), RoundedCornerShape(36.dp)).padding(30.dp),
+        Modifier.width(514.dp).background(Color(0xF2121A1C), RoundedCornerShape(36.dp)).padding(30.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(knot.name, color = Color.White, style = PicoTheme.typography.titleLarge)
-        if (bench.laid == Knot.START && !bench.hands) {
-            Text("Drag the rope to turn it. Try Show knot for a preview.", color = Color(0xFF8CE6FF), style = PicoTheme.typography.bodyMedium)
+        val ice = Color(0xFF90E9FF)
+        val tone = if (bench.retry) Color(0xFFFFBB78) else ice
+        Text(if (bench.quiz) "Spot the mistake" else knot.name, color = Color.White, style = PicoTheme.typography.titleLarge)
+        Text(if (bench.quiz) "The two turns match. This knot can slip." else knot.use, color = Color(0xFFD5E1E3), style = PicoTheme.typography.bodyLarge)
+        Column(Modifier.fillMaxWidth().heightIn(min = 128.dp).background(Color(0xFF253337), RoundedCornerShape(18.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            val label = when {
+                bench.retry -> "Try again"
+                bench.quiz -> "Granny or reef?"
+                bench.finished -> "Tied"
+                bench.laid >= 1f -> "Pull tight"
+                else -> "Step ${step + 1} of ${knot.steps.size}"
+            }
+            Text(label, color = tone, style = PicoTheme.typography.titleMedium)
+            Text(bench.message, color = Color.White, style = PicoTheme.typography.titleLarge)
         }
-        Text(if (bench.quiz) "The two half knots turn the same way. This knot can slip." else knot.use, color = Color(0xFFB9C6C8), style = PicoTheme.typography.bodyMedium)
-        Column(Modifier.fillMaxWidth().heightIn(min = 118.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(if (bench.quiz) "Spot the mistake" else if (bench.finished) "Tied" else "Step ${step + 1} of ${knot.steps.size + 1}", color = Color(0xFF8CE6FF), style = PicoTheme.typography.bodyMedium)
-            Text(bench.message, color = Color.White, style = PicoTheme.typography.titleMedium)
+        val hint = when {
+            bench.quiz -> "Compare the two orange turns on the left."
+            bench.hands && !bench.canTurn -> "Next step shows the move if you get stuck."
+            bench.laid == Knot.START -> "Next step plays the move. Tie it yourself lets you drag."
+            bench.finished -> "Practice only. Not for climbing or rescue."
+            else -> "Drag the rope to turn it. Back undoes a move."
         }
+        Text(hint, color = ice, style = PicoTheme.typography.bodyLarge, modifier = Modifier.heightIn(min = 46.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             if (bench.quiz) {
                 Button(modifier = Modifier.heightIn(min = 54.dp), onClick = { bench.answer(false) }) { Text("Lower half") }
                 Button(modifier = Modifier.heightIn(min = 54.dp), onClick = { bench.answer(true) }) { Text("Upper half") }
             } else {
                 Button(modifier = Modifier.heightIn(min = 54.dp), onClick = bench::back, enabled = bench.canGoBack) { Text("Back") }
-                Button(modifier = Modifier.heightIn(min = 54.dp), onClick = bench::next, enabled = !bench.finished) { Text("Next step") }
-                Button(modifier = Modifier.heightIn(min = 54.dp), onClick = bench::toggleHands) { Text(if (bench.hands) "Watch instead" else "Tie it yourself") }
+                Button(modifier = Modifier.heightIn(min = 54.dp), onClick = bench::next, enabled = !bench.finished) { Text(if (bench.laid >= 1f) "Pull tight" else "Next step") }
+                Button(modifier = Modifier.heightIn(min = 54.dp), onClick = bench::toggleHands) { Text(if (bench.hands) "Watch" else "Tie it yourself") }
             }
         }
         bench.knots.withIndex().filter { it.value.id != "granny" }.chunked(3).forEach { row ->
