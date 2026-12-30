@@ -9,6 +9,12 @@ import org.junit.Test
 class LeadTest {
     private val knots = Knot.parse(JSONObject(File("src/main/assets/knots.json").readText())).second
 
+    @Test fun `figure eight alternates over and under with one crossing per step`() {
+        val k = knots.single { it.id == "eight" }
+        assertEquals(listOf(true, false, true, false), k.passes.map { it.front })
+        assertEquals(listOf(0, 1, 2, 3), k.passes.map { k.stepAt(it.at) })
+    }
+
     /** Walk the hand along the real path, multiplied by [gain], as a far pinch would. */
     private fun walk(knot: Knot, gain: Float, depth: Boolean, flip: Boolean = false): Pair<Lead, Set<Lead.Feel>> {
         val lead = Lead(knot); val a = FloatArray(3); val b = FloatArray(3); val seen = mutableSetOf<Lead.Feel>()

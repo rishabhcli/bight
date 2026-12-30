@@ -118,7 +118,7 @@ private fun Panel(bench: Bench) {
             Button(onClick = bench::toggleHands) { Text(if (bench.hands) "Watch instead" else "Tie it yourself") }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            bench.knots.forEachIndexed { i, k -> Button(onClick = { bench.choose(i) }, enabled = i != bench.index) { Text(k.name) } }
+            bench.knots.forEachIndexed { i, k -> Button(onClick = { bench.choose(i) }, enabled = i != bench.index) { Text(k.name.removeSuffix(" knot")) } }
         }
     }
 }

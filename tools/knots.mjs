@@ -11,6 +11,13 @@ export const KNOTS={
     tight:{pull:[[0,1,0],[0,-1,0]],reach:9},
     steps:[[0.67,'Make a loop. The tail crosses in front of the standing part.'],[0.80,'Take the tail behind the loop.'],[1,'Bring it through the loop to the front.']],
     finish:'Pull both ends.'},
+  // animatedknots.com/figure-8-knot: front loop, behind the standing part, down through the eye.
+  eight:{ctrl:[[0,7,0],[0,3,0],[0,1,0],[-.35,-1.1,0],[.3,-2.6,.3],[1.9,-2.3,.2],[2.35,-1,0],[1.4,-.1,-.25],[0,.4,.6],[-1.4,1,.15],[-1.6,2.3,0],[0,2.6,-.7],[1.45,2,0],[1.65,.85,.55],[1.2,-.35,.6],[.8,-1.5,0],[.7,-2.6,-.55],[.5,-5,0]],
+    far:[[.5,-60,0],[60,-60,3],[60,60,3],[0,60,0]],alex:1,det:5,
+    name:'Figure eight',use:'A stopper for the end of a line. Easier to untie than an overhand knot.',
+    tight:{pull:[[0,1,0],[0,-1,0]],reach:6},
+    steps:[[.58,'Make a loop with the tail in front of the standing part.'],[.75,'Wrap the tail behind the standing part.'],[.86,'Bring it forward over the top of the loop.'],[1,'Feed it down through the loop, away from you.']],
+    finish:'Pull the ends apart to set the stopper.'},
   bowline:{ctrl:[
     [0,7,0],[0,4,0],[0,2.2,0],[-0.02,1.0,-0.05],[0.05,0,-0.35],[0.8,-1.0,-0.2],[1.9,-0.1,0.1],[1.1,1.05,0.1],[0.1,0.3,0.4],[-0.6,-0.9,0.2],
     [-1.6,-3.2,0],[-0.6,-5.6,0],[1.4,-5.9,0],[2.6,-4,0],[1.7,-2,-0.5],[1.15,-0.8,-0.75],[1.0,0.1,0.1],[0.95,1.1,0.75],[0.6,2.1,0],[0,2.35,-0.75],[-0.75,1.8,0],[-0.3,1.05,0.8],[0.45,0.45,0.6],[0.65,-0.2,-0.2],[0.5,-1.2,-0.8],[0.5,-2.6,-0.5]],
