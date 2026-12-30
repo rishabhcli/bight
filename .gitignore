@@ -36,3 +36,9 @@ google-services.json
 .gradle/
 build/
 local.properties
+
+# Local tool state, private signing files and recordings
+.kotlin/
+*.p12
+*.pass
+*.mp4
