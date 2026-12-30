@@ -30,6 +30,8 @@ class Bench(val knots: List<Knot>) {
     val canGoBack get() = laid > Knot.START + 0.002f || tight > 0f
     val message: String
         get() = when {
+            response.isNotEmpty() -> response
+            quiz -> "The lower turn starts with orange in front. Which half needs reversing to make a reef knot?"
             finished -> "Check it against the rope in your hands."
             hands && feel == Lead.Feel.WRONG_SIDE -> if (front) "Other side. Pass in front of this strand." else "Other side. Pass behind this strand."
             hands && laid <= Knot.START + 0.001f -> "Pinch the blue handle and lead it along the line."
@@ -37,19 +39,33 @@ class Bench(val knots: List<Knot>) {
             else -> knot.steps[step].text
         }
 
-    fun choose(i: Int) { index = i; hands = false; reset() }
+    var quiz by mutableStateOf(false); private set
+    var response by mutableStateOf(""); private set
+    fun challenge() {
+        choose(knots.indexOfFirst { it.id == "granny" })
+        quiz = true; laid = 1f; targetLaid = 1f
+    }
+    fun answer(upper: Boolean) {
+        if (!upper) { response = "The lower half is right. Follow orange around the upper turn."; return }
+        choose(knots.indexOfFirst { it.id == "reef" })
+        laid = 1f; targetLaid = 1f
+        response = "Right. This is the reef. Orange now crosses in front at both turns on the left."
+    }
+    fun choose(i: Int) { quiz = false; response = ""; index = i; hands = false; reset() }
     fun next() {
+        response = ""
         lead = null
         if (step < knot.steps.size) targetLaid = knot.steps[step].to else { targetLaid = 1f; targetTight = 1f }
     }
     fun back() {
+        response = ""
         lead = null; feel = Lead.Feel.WAITING
         if (tight > 0f) { targetTight = 0f; return }
         val i = knot.steps.indexOfLast { it.to < laid - 0.01f }
         targetLaid = if (i < 0) Knot.START else knot.steps[i].to
     }
     fun toggleHands() { hands = !hands; if (hands) reset() }
-    private fun reset() { laid = Knot.START; targetLaid = laid; tight = 0f; targetTight = 0f; feel = Lead.Feel.WAITING; lead = null; dirty = true }
+    private fun reset() { response = ""; laid = Knot.START; targetLaid = laid; tight = 0f; targetTight = 0f; feel = Lead.Feel.WAITING; lead = null; dirty = true }
 
     fun grab() { if (!hands || laid >= 1f) return; targetLaid = laid; lead = Lead(knot, laid) }
     fun drag(x: Float, y: Float, z: Float) {

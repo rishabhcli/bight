@@ -26,5 +26,19 @@ export const KNOTS={
     tight:{pull:[[0,1,0],[0,-0.6,0]],reach:5,hold:[118,119,120,121,122]},
     steps:[[0.43,'Make a small loop. The rope crosses in front of the standing part.'],[0.735,'Leave a big loop below, as wide as you need.'],[0.82,'Come up through the small loop from behind.'],[0.86,'Go behind the standing part.'],[0.91,'Come round to the front.'],[1,'Go back down through the small loop.']],
     finish:'Hold the big loop and pull the standing part.'},
+  reef:reef(false), granny:reef(true),
 };
 export const line=(k,n=160)=>spline(KNOTS[k].ctrl,n);
+export function bend(granny) {
+  const s=granny?-1:1;
+  const path=[[6,-1,0],[3,-1,0],[1.6,-1,.4],[.85,-1.1,.05],[0,-1.8,-.43],[-.9,-2.45,0],[-1.65,-1.95,.5],[-1.75,0,0],[-1.65,1.95,s*.5],[-.9,2.45,0],[0,1.8,-s*.43],[.85,1.1,s*.05],[1.6,1,s*.4],[3,1,0],[6,1,0]];
+  return [path,path.map(([x,y,z])=>[-x,y,-z])];
+}
+// Island Barn Reservoir Sailing Club, reef_2.gif. Orange starts on the right.
+function reef(granny) {
+  const [ctrl,mate]=bend(granny);
+  return {ctrl,mate,alex:9,signs:granny?[1,1,1,1,1,1]:[1,1,1,-1,-1,-1],tight:{squeeze:.35,pull:1.03},
+    name:granny?'Granny knot':'Reef knot',use:'For tying a bundle. Never join two loaded lines with this knot.',
+    steps:[[.24,'Cross the orange end in front of the blue bend.'],[.37,'Tuck it behind the lower blue strand.'],[.50,'Bring orange in front on the left, then turn up.'],[.62,granny?'Pass behind the upper blue strand.':'Keep orange in front of the upper blue strand.'],[.75,granny?'Bring it forward at the middle.':'Tuck it behind blue at the middle.'],[1,granny?'Exit behind the blue bend.':'Bring it forward through the bend. Both orange ends point right.']],
+    finish:'Pull both pairs of ends apart.'};
+}

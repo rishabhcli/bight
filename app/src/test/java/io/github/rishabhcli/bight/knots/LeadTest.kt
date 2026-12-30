@@ -15,6 +15,18 @@ class LeadTest {
         assertEquals(listOf(0, 1, 2, 3), k.passes.map { k.stepAt(it.at) })
     }
 
+    @Test fun reefReversesTheSecondHalf() {
+        val reef = knots.single { it.id == "reef" }
+        assertEquals(listOf(1, 1, 1, -1, -1, -1), reef.passes.map { it.sign })
+        assertTrue(reef.passes.all { it.mate })
+        assertTrue(reef.companionRope(1f, FloatArray(720)))
+    }
+    @Test fun grannyRepeatsTheFirstTurn() {
+        val g = knots.single { it.id == "granny" }
+        assertEquals(List(6) { 1 }, g.passes.map { it.sign })
+        assertEquals(listOf(true, false, true, false, true, false), g.passes.map { it.front })
+    }
+
     /** Walk the hand along the real path, multiplied by [gain], as a far pinch would. */
     private fun walk(knot: Knot, gain: Float, depth: Boolean, flip: Boolean = false): Pair<Lead, Set<Lead.Feel>> {
         val lead = Lead(knot); val a = FloatArray(3); val b = FloatArray(3); val seen = mutableSetOf<Lead.Feel>()
@@ -35,7 +47,7 @@ class LeadTest {
 
     @Test fun `going in front where the tail should go behind is caught`() = knots.forEach {
         val (lead, seen) = walk(it, 1f, depth = true, flip = true)
-        assertTrue(it.id, Lead.Feel.WRONG_SIDE in seen && lead.laid < 1f)
+        assertTrue("${it.id} ${lead.laid} $seen", Lead.Feel.WRONG_SIDE in seen && lead.laid < 1f)
     }
 
     @Test fun `the tail never moves back or skips ahead`() = knots.forEach { k ->

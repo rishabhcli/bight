@@ -46,8 +46,12 @@ class Lead(private val knot: Knot, start: Float = Knot.START) {
         // Hold the tail just short of a strand until the hand is on the side it should pass.
         val pass = if (depth) knot.passes.firstOrNull { it.at > laid && it.at < laid + PASS_AHEAD } else null
         if (pass != null) {
-            knot.point(pass.other, p)
-            if (if (pass.front) z < p[2] else z > p[2]) {
+            knot.crossing(pass, p)
+            val side = if (pass.front) z - p[2] else p[2] - z
+            val otherZ = p[2]
+            knot.point(pass.at, p)
+            val margin = kotlin.math.abs(p[2] - otherZ) * 0.45f
+            if (side < margin) {
                 val stop = pass.at - 0.006f
                 if (at >= stop) { laid = maxOf(laid, stop); shouldBeFront = pass.front; return Feel.WRONG_SIDE }
             }

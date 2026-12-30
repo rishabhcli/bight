@@ -55,6 +55,8 @@ fun HomeStage() {
     val line = remember { FloatArray(ROWS * 3) }
     val guideLine = remember { FloatArray(GUIDE_ROWS * 3) }
     val rope = remember { bench.shape(line); Rope(ROWS, radius, line, Color4(0.86f, 0.33f, 0.16f, 1f)) }
+    val otherLine = remember { line.copyOf() }
+    val other = remember { Rope(ROWS, radius, otherLine, Color4(0.055f, 0.36f, 0.81f, 1f)) }
     val guide = remember { bench.guide(guideLine); Rope(GUIDE_ROWS, radius * 0.45f, guideLine, Color4(0.55f, 0.9f, 1f, 0.55f), guide = true) }
     val handle = remember { handle(radius) }
 
@@ -72,8 +74,10 @@ fun HomeStage() {
             }
         },
         initial = { content, attachments ->
-            for (e in listOf(rope.entity, guide.entity, handle)) e.components[TransformComponent::class.java]?.setPosition(HOME)
+            for (e in listOf(rope.entity, other.entity, guide.entity, handle)) e.components[TransformComponent::class.java]?.setPosition(HOME)
             content.addEntity(rope.entity)
+            other.entity.enabled = false
+            content.addEntity(other.entity)
             content.addEntity(guide.entity)
             content.addEntity(handle)
             content.addEntity(Entity().apply {
@@ -81,15 +85,17 @@ fun HomeStage() {
                 components.set(DirectionalLightComponent(Color4(1f, 0.96f, 0.9f, 1f), 4000f, false))
             })
             attachments.entity(PANEL)?.let {
-                it.components[TransformComponent::class.java]?.setPosition(Vector3(0.36f, 1.64f, -1.0f))
+                it.components[TransformComponent::class.java]?.setPosition(Vector3(0.415f, 1.64f, -1.0f))
                 content.addEntity(it)
             }
             val at = FloatArray(3)
             content.subscribe(SceneEvents.Update::class.java) { tick ->
                 if (!bench.tick(tick.deltaTime)) return@subscribe
                 bench.shape(line); rope.update(line)
+                other.entity.enabled = bench.knot.companionRope(bench.tight, otherLine)
+                if (other.entity.selfEnabled) other.update(otherLine)
                 guide.entity.enabled = bench.guide(guideLine)
-                if (guide.entity.enabled) guide.update(guideLine)
+                if (guide.entity.selfEnabled) guide.update(guideLine)
                 handle.enabled = bench.edge(at)
                 handle.components[TransformComponent::class.java]?.setPosition(Vector3(HOME.x + at[0], HOME.y + at[1], HOME.z + at[2]))
             }
@@ -107,18 +113,26 @@ private fun Panel(bench: Bench) {
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(knot.name, color = Color.White, style = PicoTheme.typography.titleLarge)
-        Text(knot.use, color = Color(0xFFB9C6C8), style = PicoTheme.typography.bodyMedium)
+        Text(if (bench.quiz) "The two half knots turn the same way. This knot can slip." else knot.use, color = Color(0xFFB9C6C8), style = PicoTheme.typography.bodyMedium)
         Column(Modifier.fillMaxWidth().heightIn(min = 118.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(if (bench.finished) "Tied" else "Step ${step + 1} of ${knot.steps.size + 1}", color = Color(0xFF8CE6FF), style = PicoTheme.typography.bodyMedium)
+            Text(if (bench.quiz) "Spot the mistake" else if (bench.finished) "Tied" else "Step ${step + 1} of ${knot.steps.size + 1}", color = Color(0xFF8CE6FF), style = PicoTheme.typography.bodyMedium)
             Text(bench.message, color = Color.White, style = PicoTheme.typography.titleMedium)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Button(onClick = bench::back, enabled = bench.canGoBack) { Text("Back") }
-            Button(onClick = bench::next, enabled = !bench.finished) { Text("Next step") }
-            Button(onClick = bench::toggleHands) { Text(if (bench.hands) "Watch instead" else "Tie it yourself") }
+            if (bench.quiz) {
+                Button(onClick = { bench.answer(false) }) { Text("Lower half") }
+                Button(onClick = { bench.answer(true) }) { Text("Upper half") }
+            } else {
+                Button(onClick = bench::back, enabled = bench.canGoBack) { Text("Back") }
+                Button(onClick = bench::next, enabled = !bench.finished) { Text("Next step") }
+                Button(onClick = bench::toggleHands) { Text(if (bench.hands) "Watch instead" else "Tie it yourself") }
+            }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            bench.knots.forEachIndexed { i, k -> Button(onClick = { bench.choose(i) }, enabled = i != bench.index) { Text(k.name.removeSuffix(" knot")) } }
+        bench.knots.withIndex().filter { it.value.id != "granny" }.chunked(3).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                row.forEach { (i, k) -> Button(onClick = { bench.choose(i) }, enabled = i != bench.index) { Text(k.name.removeSuffix(" knot")) } }
+                if (row.any { it.value.id == "reef" }) Button(onClick = bench::challenge, enabled = !bench.quiz) { Text("Spot the mistake") }
+            }
         }
     }
 }

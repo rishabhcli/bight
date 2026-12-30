@@ -8,7 +8,7 @@ import org.json.JSONObject
 class Step(val to: Float, val text: String)
 
 /** One place where the tail passes another strand. [at] and [other] are positions along the rope, 0 to 1. */
-class Pass(val at: Float, val other: Float, val front: Boolean)
+class Pass(val at: Float, val other: Float, val front: Boolean, val mate: Boolean, val sign: Int)
 
 /** A finished knot as a centerline in metres, evenly spaced from the standing end to the tail. */
 class Knot(
@@ -20,6 +20,8 @@ class Knot(
     val passes: List<Pass>,
     private val points: FloatArray,
     private val tight: List<FloatArray>,
+    private val mate: FloatArray?,
+    private val mateTight: List<FloatArray>,
 ) {
     private val count = points.size / 3
     private val spacing = distance(0, 1)
@@ -54,7 +56,21 @@ class Knot(
     }
 
     /** The knot being pulled tight, from 0 (loose) to 1. Every frame was checked by tools/export.mjs. */
-    fun tighten(amount: Float, out: FloatArray) {
+    fun companionRope(amount: Float, out: FloatArray): Boolean {
+        val start = mate ?: return false
+        tighten(amount, out, start, mateTight)
+        return true
+    }
+
+    fun crossing(pass: Pass, out: FloatArray) {
+        if (!pass.mate) return point(pass.other, out)
+        val path = requireNotNull(mate)
+        val t = pass.other * (count - 1)
+        val i = t.toInt().coerceAtMost(count - 2)
+        for (axis in 0..2) out[axis] = path[i * 3 + axis] * (1 - (t - i)) + path[i * 3 + 3 + axis] * (t - i)
+    }
+
+    fun tighten(amount: Float, out: FloatArray, points: FloatArray = this.points, tight: List<FloatArray> = this.tight) {
         val rows = out.size / 3
         val at = amount.coerceIn(0f, 1f) * tight.size
         val i = at.toInt().coerceAtMost(tight.size - 1)
@@ -112,9 +128,11 @@ class Knot(
                 Knot(
                     id, k.getString("name"), k.getString("use"), k.getString("finish"),
                     List(steps.length()) { steps.getJSONObject(it).run { Step(getDouble("to").toFloat(), getString("text")) } },
-                    List(passes.length()) { passes.getJSONObject(it).run { Pass(getDouble("at").toFloat(), getDouble("other").toFloat(), getBoolean("front")) } },
+                    List(passes.length()) { passes.getJSONObject(it).run { Pass(getDouble("at").toFloat(), getDouble("other").toFloat(), getBoolean("front"), optBoolean("mate"), optInt("sign")) } },
                     floats(k.getJSONArray("points")),
                     List(tight.length()) { floats(tight.getJSONArray(it)) },
+                    k.optJSONArray("mate")?.let(::floats),
+                    k.optJSONArray("mateTight")?.let { frames -> List(frames.length()) { floats(frames.getJSONArray(it)) } }.orEmpty(),
                 )
             }.toList()
         }
