@@ -67,6 +67,18 @@ fun HomeStage() {
     }
     val handle = remember { handle(radius) }
 
+    // Hit volumes follow the displayed strands, never a rectangle covering the whole scene.
+    val hit = remember { ShapeResource.createSphere(0.027f) }
+    val physics = remember { PhysicsMaterialResource() }
+    fun targets(entity: Entity, path: FloatArray) {
+        if (!bench.resting) return
+        val spheres = (0 until ROWS step 10).map { i ->
+            hit.offsetByTranslation(Vector3(path[3*i], path[3*i+1], path[3*i+2]))
+        }
+        val collision = entity.components[CollisionComponent::class.java]
+        if (collision == null) entity.components.set(CollisionComponent(spheres, physics))
+        else collision.collisionShape = spheres
+    }
     SpatialView(
         modifier = Modifier.fillMaxSize().pointerInput(Unit) {
             detectSpatialDragGesture(
@@ -77,12 +89,19 @@ fun HomeStage() {
                 onDragCancel = { bench.release() },
             ) {
                 fun m(px: Float) = with(density) { metres.dpToLength(px.toDp(), LengthUnit.Meters) }
+                if (bench.canTurn) {
+                    bench.turn(m(it.dragAmount.x))
+                    return@detectSpatialDragGesture
+                }
+                if (it.targetEntity != handle) return@detectSpatialDragGesture
                 bench.depth = it.interactionKind == InteractionKind.DirectPinch || it.interactionKind == InteractionKind.Poke
                 bench.drag(m(it.dragAmount.x), -m(it.dragAmount.y), m(it.dragAmount.z))
             }
         },
         initial = { content, attachments ->
             for (e in listOf(rope.entity, other.entity, post, guide.entity, handle)) e.components[TransformComponent::class.java]?.setPosition(HOME)
+            rope.entity.components.set(InteractableComponent())
+            other.entity.components.set(InteractableComponent())
             post.enabled = false
             content.addEntity(post)
             content.addEntity(rope.entity)
@@ -102,11 +121,14 @@ fun HomeStage() {
             content.subscribe(SceneEvents.Update::class.java) { tick ->
                 if (!bench.tick(tick.deltaTime)) return@subscribe
                 post.enabled = bench.knot.post > 0f
-                bench.shape(line); rope.update(line)
+                bench.shape(line); bench.orient(line); rope.update(line)
+                targets(rope.entity, line)
                 other.entity.enabled = bench.knot.companionRope(bench.tight, otherLine)
-                if (other.entity.selfEnabled) other.update(otherLine)
+                if (other.entity.selfEnabled) {
+                    bench.orient(otherLine); other.update(otherLine); targets(other.entity, otherLine)
+                }
                 guide.entity.enabled = bench.guide(guideLine)
-                if (guide.entity.selfEnabled) guide.update(guideLine)
+                if (guide.entity.selfEnabled) { bench.orient(guideLine); guide.update(guideLine) }
                 handle.enabled = bench.edge(at)
                 handle.components[TransformComponent::class.java]?.setPosition(Vector3(HOME.x + at[0], HOME.y + at[1], HOME.z + at[2]))
             }
@@ -148,6 +170,7 @@ private fun Panel(bench: Bench) {
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Button(onClick = bench::reverse, enabled = bench.canTurn) { Text(if (bench.rear) "Front view" else "Look from behind") }
             Button(onClick = bench::challenge, enabled = !bench.quiz) { Text("Spot the mistake") }
         }
     }

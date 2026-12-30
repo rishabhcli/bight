@@ -23,6 +23,20 @@ class Bench(val knots: List<Knot>) {
     private var dirty = true
     /** Depth counts only when a hand is close enough to reach in and out. */
     var depth = false
+    var yaw by mutableFloatStateOf(0f); private set
+    val rear get() = kotlin.math.cos(yaw) < 0f
+    val canTurn get() = !hands || laid >= 1f
+    val resting get() = laid == targetLaid && tight == targetTight && canTurn
+    fun turn(dx: Float) { if (canTurn) { yaw += dx * 9f; dirty = true } }
+    fun reverse() { if (canTurn) { yaw = if (rear) 0f else Math.PI.toFloat(); dirty = true } }
+    fun orient(path: FloatArray) {
+        if (yaw == 0f) return
+        val c = kotlin.math.cos(yaw); val s = kotlin.math.sin(yaw)
+        for (i in path.indices step 3) {
+            val x = path[i]; val z = path[i + 2]
+            path[i] = c*x + s*z; path[i+2] = c*z - s*x
+        }
+    }
 
     val knot get() = knots[index]
     val step get() = knot.stepAt(laid)
@@ -70,8 +84,8 @@ class Bench(val knots: List<Knot>) {
         val i = knot.steps.indexOfLast { it.to < laid - 0.01f }
         targetLaid = if (i < 0) Knot.START else knot.steps[i].to
     }
-    fun toggleHands() { hands = !hands; if (hands) reset() }
-    private fun reset() { response = ""; laid = Knot.START; targetLaid = laid; tight = 0f; targetTight = 0f; feel = Lead.Feel.WAITING; lead = null; dirty = true }
+    fun toggleHands() { release(); dirty = true; hands = !hands; if (hands) reset() }
+    private fun reset() { yaw = 0f; response = ""; laid = Knot.START; targetLaid = laid; tight = 0f; targetTight = 0f; feel = Lead.Feel.WAITING; lead = null; dirty = true }
 
     fun grab() { if (!hands || laid >= 1f) return; targetLaid = laid; lead = Lead(knot, laid) }
     fun drag(x: Float, y: Float, z: Float) {

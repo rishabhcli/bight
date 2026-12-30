@@ -59,6 +59,20 @@ class LeadTest {
         assertTrue(lead.laid >= pass.at - .001f)
     }
 
+    @Test fun rearViewMirrorsDepthAndHorizontalPositionWithoutChangingProgress() {
+        val b = io.github.rishabhcli.bight.content.Bench(knots)
+        b.preview()
+        val sample = floatArrayOf(.2f, .3f, -.1f)
+        b.reverse(); b.orient(sample)
+        assertEquals(-.2f, sample[0], 1e-5f)
+        assertEquals(.3f, sample[1], 1e-5f)
+        assertEquals(.1f, sample[2], 1e-5f)
+        assertEquals(1f, b.laid)
+        b.reverse(); assertEquals(0f, b.yaw, 0f)
+        b.turn(.1f); assertTrue(b.yaw > .5f)
+        b.toggleHands(); b.turn(.2f); assertEquals(0f, b.yaw, 0f)
+    }
+
     /** Walk the hand along the real path, multiplied by [gain], as a far pinch would. */
     private fun walk(knot: Knot, gain: Float, depth: Boolean, flip: Boolean = false): Pair<Lead, Set<Lead.Feel>> {
         val lead = Lead(knot); val a = FloatArray(3); val b = FloatArray(3); val seen = mutableSetOf<Lead.Feel>()
