@@ -2,9 +2,20 @@
 
 Bight teaches five knots in the PICO emulator. A blue curve shows where the orange rope goes next. Turn a knot around to see which strand passes behind the other one.
 
+![A clove hitch in Bight](docs/clove.jpg)
+
+## Install the app
+
+Download `Bight-1.0.apk` from the [latest release](https://github.com/rishabhcli/bight/releases/latest), start the PICO 6.3 emulator and run:
+
+```sh
+pico-cli app install Bight-1.0.apk
+pico-cli app launch io.github.rishabhcli.bight
+```
+
 ## Try a lesson
 
-Open Bight and press **Next step** three times, waiting for each move to finish. Press **Pull tight** to set the overhand knot. **Back** loosens it again. To compare a granny knot with a reef knot, choose **Spot the mistake**, try the lower half and then the upper half.
+Pick a knot from the pictures at the top of the card, then press **Next step** and watch each move. For the overhand, press it three times, waiting for each move to finish. Press **Pull tight** to set the overhand knot. **Back** loosens it again. To compare a granny knot with a reef knot, choose **Quiz**, try the lower half and then the upper half.
 
 **Tie it yourself** starts the selected lesson over. Pinch the blue dot and follow the curve. The emulator ray moves in two dimensions. Direct pinch also checks depth, but that input still needs a physical headset test. Bight teaches knot shapes, not climbing or rescue.
 
@@ -30,3 +41,9 @@ Android requires matching signing certificates for updates. Use a separate emula
 node tools/drag-path.mjs eight 0.16 0.58 /tmp/bight-eight.json 5200
 pico-cli emulator input drag /tmp/bight-eight.json --source eye_hand
 ```
+
+`tools/stress.sh 150` presses random buttons through the PICO CLI and stops if the app closes.
+
+## License
+
+MIT
