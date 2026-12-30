@@ -41,16 +41,23 @@ class Knot(
         var dx = points[i * 3 + 3] - points[i * 3]; var dy = points[i * 3 + 4] - points[i * 3 + 1]; var dz = points[i * 3 + 5] - points[i * 3 + 2]
         var m = sqrt(dx * dx + dy * dy + dz * dz); dx /= m; dy /= m; dz /= m
         val step = length / (rows - 1)
+        // Use metres, not mesh resolution, for both the bend radius and the loose curl.
+        val bend = 1f - kotlin.math.exp(-step / .055f)
         for (r in 0 until rows) {
             val t = r.toFloat() / (rows - 1)
             if (t <= laid) {
                 val at = t * (count - 1); val k = at.toInt().coerceAtMost(count - 2); val g = at - k
                 out[r * 3] = lerp(k, 0, g); out[r * 3 + 1] = lerp(k, 1, g); out[r * 3 + 2] = lerp(k, 2, g)
             } else {
-                // Bend toward the floor and a little toward the viewer, clear of the finished part.
-                dx += (0.0f - dx) * BEND; dy += (-1f - dy) * BEND; dz += (0.12f - dz) * BEND
+                // The free end keeps a little coil memory. Ease the curl out as the tail runs short.
+                val free = (t - laid) * length
+                val curl = .32f * kotlin.math.sin(free * 14f) * ((1f - laid) * length / .24f).coerceAtMost(1f)
+                dx += (curl - dx) * bend
+                dy += (-1f - dy) * bend
+                dz += (.18f - dz) * bend
                 m = sqrt(dx * dx + dy * dy + dz * dz); dx /= m; dy /= m; dz /= m
-                x += dx * step; y += dy * step; z += dz * step
+                val advance = minOf(step, free)
+                x += dx * advance; y += dy * advance; z += dz * advance
                 out[r * 3] = x; out[r * 3 + 1] = y; out[r * 3 + 2] = z
             }
         }
@@ -113,7 +120,6 @@ class Knot(
     companion object {
         /** Share of the rope that is already hanging before the first move. */
         const val START = 0.16f
-        private const val BEND = 0.09f
 
         private fun floats(a: JSONArray) = FloatArray(a.length()) { a.getDouble(it).toFloat() }
 

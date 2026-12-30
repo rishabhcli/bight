@@ -103,4 +103,25 @@ class LeadTest {
             assertTrue(lead.laid >= last && lead.laid - last <= 0.036f); last = lead.laid
         }
     }
+
+    @Test fun freeTailCurvesWithoutStretchingOrShiftingTheKnot() = knots.forEach { k ->
+        val path = FloatArray(420 * 3)
+        val p = FloatArray(3)
+        for (frame in 0..50) {
+            val laid = Knot.START + (1f - Knot.START) * frame / 50f
+            k.trace(laid, path)
+            assertTrue(path.all { it.isFinite() })
+            for (i in 0 until 420) {
+                val t = i / 419f
+                if (t <= laid) {
+                    k.point(t, p)
+                    for (axis in 0..2) assertEquals(p[axis], path[3*i + axis], .00001f)
+                } else if (t - laid > 1f / 419f) {
+                    val d = (0..2).sumOf { a -> val v = path[3*i+a] - path[3*i+a-3]; (v*v).toDouble() }
+                    assertEquals(k.length / 419f, kotlin.math.sqrt(d).toFloat(), .00001f)
+                }
+            }
+            if (frame == 0 && k.id == "bowline") assertTrue(path[135*3] > path[70*3] + .015f)
+        }
+    }
 }
