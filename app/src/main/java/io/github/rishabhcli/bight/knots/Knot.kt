@@ -97,6 +97,25 @@ class Knot(
         }
     }
 
+    class Piece(val x0: Float, val y0: Float, val x1: Float, val y1: Float, val z: Float, val mate: Boolean)
+    /** The finished knot as short pieces, farthest first, with the middle of the crossings and the height to show. */
+    class Sketch(val pieces: List<Piece>, val x: Float, val y: Float, val height: Float)
+
+    fun sketch(): Sketch {
+        fun cut(path: FloatArray, isMate: Boolean) = (0 until count - 3 step 3).map { i ->
+            val a = i * 3; val b = minOf(i + 3, count - 1) * 3
+            Piece(path[a], path[a + 1], path[b], path[b + 1], (path[a + 2] + path[b + 2]) / 2, isMate)
+        }
+        val pieces = (cut(points, false) + mate?.let { cut(it, true) }.orEmpty()).sortedBy { it.z }
+        val p = FloatArray(3)
+        val at = passes.map { point(it.at, p); p[0] to p[1] }
+        val x = (at.minOf { it.first } + at.maxOf { it.first }) / 2
+        val y = (at.minOf { it.second } + at.maxOf { it.second }) / 2
+        // A bowline is mostly its eye, so step back far enough to show it.
+        if (id == "bowline") return Sketch(pieces, x, -.055f, .37f)
+        return Sketch(pieces, x, y, if (post > 0f) .22f else .27f)
+    }
+
     /** The stretch of path from [from] to [to], for the guide line. */
     fun path(from: Float, to: Float, out: FloatArray) {
         val rows = out.size / 3

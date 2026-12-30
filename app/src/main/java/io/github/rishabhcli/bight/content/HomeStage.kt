@@ -1,15 +1,6 @@
 package io.github.rishabhcli.bight.content
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import android.media.SoundPool
 import androidx.compose.runtime.DisposableEffect
 import com.pico.spatial.core.ecs.AccessibilityComponent
@@ -17,9 +8,7 @@ import com.pico.spatial.core.ecs.resource.BlendingMode
 import io.github.rishabhcli.bight.R
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -40,9 +29,6 @@ import com.pico.spatial.core.ecs.resource.UnlitMaterial
 import com.pico.spatial.core.math.Color4
 import com.pico.spatial.core.math.EulerAngles
 import com.pico.spatial.core.math.Vector3
-import com.pico.spatial.ui.design.Button
-import com.pico.spatial.ui.design.PicoTheme
-import com.pico.spatial.ui.design.Text
 import com.pico.spatial.ui.foundation.content.SpatialView
 import com.pico.spatial.ui.foundation.gesture.TargetEntity
 import com.pico.spatial.ui.foundation.gesture.data.InteractionKind
@@ -71,6 +57,12 @@ fun HomeStage() {
     val post = remember {
         ModelEntity(MeshResource.createCylinder(0.46f, knots.maxOf { it.post }), PhysicallyBasedMaterial.create().apply {
             setBaseColor(Color4(0.12f, 0.23f, 0.26f, 1f)); setRoughness(0.72f)
+        })
+    }
+    // Something for the bowline to hold: a peg that sits in the bottom of its eye once the loop is closed.
+    val peg = remember {
+        ModelEntity(MeshResource.createCylinder(.17f, PEG), PhysicallyBasedMaterial.create().apply {
+            setBaseColor(Color4(0.36f, 0.23f, 0.13f, 1f)); setRoughness(0.8f)
         })
     }
     val handle = remember { handle(radius) }
@@ -115,6 +107,8 @@ fun HomeStage() {
             other.entity.components.set(InteractableComponent())
             post.enabled = false
             content.addEntity(post)
+            peg.enabled = false
+            content.addEntity(peg)
             content.addEntity(rope.entity)
             other.entity.enabled = false
             content.addEntity(other.entity)
@@ -132,7 +126,11 @@ fun HomeStage() {
                 components.set(DirectionalLightComponent(Color4(1f, 0.96f, 0.9f, 1f), 4000f, false))
             })
             attachments.entity(PANEL)?.let {
-                it.components[TransformComponent::class.java]?.setPosition(Vector3(0.347f, 1.64f, -1.0f))
+                it.components[TransformComponent::class.java]?.apply {
+                    setPosition(Vector3(0.445f, 1.62f, -0.94f))
+                    // Turned to face someone standing at the rope, clear of the ends of a tightened knot.
+                    setEulerAngles(EulerAngles(0f, -18f, 0f))
+                }
                 content.addEntity(it)
             }
             var lastKnot = bench.knot
@@ -146,6 +144,12 @@ fun HomeStage() {
                 }
                 lastKnot = bench.knot; lastProgress = bench.laid
                 post.enabled = bench.knot.post > 0f
+                peg.enabled = bench.knot.id == "bowline" && bench.laid >= 1f
+                if (peg.selfEnabled) peg.components[TransformComponent::class.java]?.apply {
+                    // The eye is drawn in the plane of the rope, so the peg turns with it.
+                    setPosition(Vector3(HOME.x + PEG_X * kotlin.math.cos(bench.yaw), HOME.y - .225f + radius + PEG, HOME.z - PEG_X * kotlin.math.sin(bench.yaw)))
+                    setEulerAngles(EulerAngles(90f, Math.toDegrees(bench.yaw.toDouble()).toFloat(), 0f))
+                }
                 bench.shape(line); bench.orient(line); rope.update(line)
                 targets(rope.entity, line)
                 other.entity.enabled = bench.knot.companionRope(bench.tight, otherLine)
@@ -162,62 +166,6 @@ fun HomeStage() {
     )
 }
 
-@Composable
-private fun Panel(bench: Bench) {
-    val knot = bench.knot
-    val step = bench.step
-    Column(
-        Modifier.width(514.dp).background(Color(0xF2121A1C), RoundedCornerShape(36.dp)).padding(30.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        val ice = Color(0xFF90E9FF)
-        val tone = if (bench.retry) Color(0xFFFFBB78) else ice
-        Text(if (bench.quiz) "Spot the mistake" else knot.name, color = Color.White, style = PicoTheme.typography.titleLarge)
-        Text(if (bench.quiz) "The two turns match. This knot can slip." else knot.use, color = Color(0xFFD5E1E3), style = PicoTheme.typography.bodyLarge)
-        Column(Modifier.fillMaxWidth().heightIn(min = 128.dp).background(Color(0xFF253337), RoundedCornerShape(18.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            val label = when {
-                bench.retry -> "Try again"
-                bench.quiz -> "Granny or reef?"
-                bench.finished -> "Tied"
-                bench.laid >= 1f -> "Pull tight"
-                else -> "Step ${step + 1} of ${knot.steps.size}"
-            }
-            Text(label, color = tone, style = PicoTheme.typography.titleMedium)
-            Text(bench.message, color = Color.White, style = PicoTheme.typography.titleLarge)
-        }
-        val hint = when {
-            bench.quiz -> "Compare the two orange turns on the left."
-            bench.hands && !bench.canTurn -> "Next step shows the move if you get stuck."
-            bench.laid == Knot.START -> "Next step plays the move. Tie it yourself lets you drag."
-            bench.finished -> "Practice only. Not for climbing or rescue."
-            else -> "Drag the rope to turn it. Back undoes a move."
-        }
-        Text(hint, color = ice, style = PicoTheme.typography.bodyLarge, modifier = Modifier.heightIn(min = 46.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (bench.quiz) {
-                Button(modifier = Modifier.heightIn(min = 54.dp), onClick = { bench.answer(false) }) { Text("Lower half") }
-                Button(modifier = Modifier.heightIn(min = 54.dp), onClick = { bench.answer(true) }) { Text("Upper half") }
-            } else {
-                Button(modifier = Modifier.heightIn(min = 54.dp), onClick = bench::back, enabled = bench.canGoBack) { Text("Back") }
-                Button(modifier = Modifier.heightIn(min = 54.dp), onClick = bench::next, enabled = !bench.finished) { Text(if (bench.laid >= 1f) "Pull tight" else "Next step") }
-                Button(modifier = Modifier.heightIn(min = 54.dp), onClick = bench::toggleHands) { Text(if (bench.hands) "Watch" else "Tie it yourself") }
-            }
-        }
-        bench.knots.withIndex().filter { it.value.id != "granny" }.chunked(3).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                row.forEach { (i, k) -> Button(modifier = Modifier.heightIn(min = 54.dp), onClick = { bench.choose(i) }, enabled = i != bench.index) { Text(k.name.removeSuffix(" knot")) } }
-                if (row.any { it.value.id == "reef" } && !bench.quiz) {
-                    Button(modifier = Modifier.heightIn(min = 54.dp), onClick = bench::preview) { Text(if (bench.laid >= 1f) "Restart" else "Show knot") }
-                }
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Button(modifier = Modifier.heightIn(min = 54.dp), onClick = bench::reverse, enabled = bench.canTurn) { Text(if (bench.rear) "Front view" else "Look from behind") }
-            Button(modifier = Modifier.heightIn(min = 54.dp), onClick = bench::challenge, enabled = !bench.quiz) { Text("Spot the mistake") }
-        }
-    }
-}
-
 private fun handle(radius: Float): Entity =
     ModelEntity(MeshResource.createSphere(radius * 2f), UnlitMaterial.create().apply { setBaseColor(Color4(0.55f, 0.9f, 1f, 1f)) }).apply {
         components.set(InteractableComponent())
@@ -229,5 +177,7 @@ private fun handle(radius: Float): Entity =
 private const val ROWS = 420
 private const val GUIDE_ROWS = 60
 private const val PANEL = "panel"
+private const val PEG = .019f
+private const val PEG_X = .02f
 /** Where the knot hangs: eye level, at arm's reach. */
 private val HOME = Vector3(-0.16f, 1.66f, -1.0f)
