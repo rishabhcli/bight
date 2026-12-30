@@ -68,19 +68,19 @@ fun HomeStage() {
     val handle = remember { handle(radius) }
 
     // Hit volumes follow the displayed strands, never a rectangle covering the whole scene.
-    val hit = remember { ShapeResource.createSphere(0.027f) }
-    val physics = remember { PhysicsMaterialResource() }
     fun targets(entity: Entity, path: FloatArray) {
         if (!bench.canTurn) {
             entity.components.remove(CollisionComponent::class.java)
             return
         }
         if (!bench.resting) return
+        // Removing a CollisionComponent closes its shapes and material, so every set starts from new ones.
+        val hit = ShapeResource.createSphere(0.027f)
         val spheres = (0 until ROWS step 10).map { i ->
             hit.offsetByTranslation(Vector3(path[3*i], path[3*i+1], path[3*i+2]))
         }
         val collision = entity.components[CollisionComponent::class.java]
-        if (collision == null) entity.components.set(CollisionComponent(spheres, physics))
+        if (collision == null) entity.components.set(CollisionComponent(spheres, PhysicsMaterialResource()))
         else collision.collisionShape = spheres
     }
     SpatialView(
@@ -124,6 +124,11 @@ fun HomeStage() {
             content.addEntity(Entity().apply {
                 components.set(TransformComponent().apply { setEulerAngles(EulerAngles(-50f, 25f, 0f)) })
                 components.set(DirectionalLightComponent(Color4(1f, 0.96f, 0.9f, 1f), 4000f, false))
+            })
+            // A softer light from the far side, so the crossings still read when you walk around the knot.
+            content.addEntity(Entity().apply {
+                components.set(TransformComponent().apply { setEulerAngles(EulerAngles(-25f, 200f, 0f)) })
+                components.set(DirectionalLightComponent(Color4(0.92f, 0.96f, 1f, 1f), 2600f, false))
             })
             attachments.entity(PANEL)?.let {
                 it.components[TransformComponent::class.java]?.apply {
