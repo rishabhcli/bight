@@ -20,6 +20,8 @@ class Bench(val knots: List<Knot>) {
     private var targetTight by mutableFloatStateOf(0f)
     private var front by mutableStateOf(false)
     private var lead: Lead? = null
+    private var astray = 0
+    private var gripped = 0f
     private var dirty = true
     /** Depth counts only when a hand is close enough to reach in and out. */
     var depth = false
@@ -90,10 +92,13 @@ class Bench(val knots: List<Knot>) {
     fun toggleHands() { release(); dirty = true; hands = !hands; if (hands) reset() }
     private fun reset() { yaw = 0f; response = ""; laid = Knot.START; targetLaid = laid; tight = 0f; targetTight = 0f; feel = Lead.Feel.WAITING; lead = null; dirty = true }
 
-    fun grab() { if (!hands || laid >= 1f) return; targetLaid = laid; feel = Lead.Feel.WAITING; lead = Lead(knot, laid) }
+    fun grab() { if (!hands || laid >= 1f) return; targetLaid = laid; feel = Lead.Feel.WAITING; astray = 0; gripped = laid; lead = Lead(knot, laid) }
     fun drag(x: Float, y: Float, z: Float) {
         val l = lead ?: return
-        feel = l.by(x, y, z, depth); front = l.shouldBeFront
+        val now = l.by(x, y, z, depth); front = l.shouldBeFront
+        // A quick hand cuts corners for a moment. Call it off the line if it starts out wrong or stays there.
+        astray = if (now == Lead.Feel.OFF_PATH) astray + 1 else 0
+        if (now != Lead.Feel.OFF_PATH || astray >= ASTRAY || l.laid - gripped < .01f) feel = now
         laid = l.laid; targetLaid = laid; dirty = true
         if (feel == Lead.Feel.DONE) { lead = null; targetTight = 1f }
     }
@@ -117,4 +122,6 @@ class Bench(val knots: List<Knot>) {
         return true
     }
     fun edge(out: FloatArray): Boolean { knot.point(laid, out); return hands && laid < 1f }
+
+    private companion object { const val ASTRAY = 12 }
 }
