@@ -28,6 +28,7 @@ import com.pico.spatial.core.ecs.ModelEntity
 import com.pico.spatial.core.ecs.TransformComponent
 import com.pico.spatial.core.ecs.event.SceneEvents
 import com.pico.spatial.core.ecs.resource.MeshResource
+import com.pico.spatial.core.ecs.resource.PhysicallyBasedMaterial
 import com.pico.spatial.core.ecs.resource.PhysicsMaterialResource
 import com.pico.spatial.core.ecs.resource.ShapeResource
 import com.pico.spatial.core.ecs.resource.UnlitMaterial
@@ -58,6 +59,11 @@ fun HomeStage() {
     val otherLine = remember { line.copyOf() }
     val other = remember { Rope(ROWS, radius, otherLine, Color4(0.055f, 0.36f, 0.81f, 1f)) }
     val guide = remember { bench.guide(guideLine); Rope(GUIDE_ROWS, radius * 0.45f, guideLine, Color4(0.55f, 0.9f, 1f, 0.55f), guide = true) }
+    val post = remember {
+        ModelEntity(MeshResource.createCylinder(0.46f, knots.maxOf { it.post }), PhysicallyBasedMaterial.create().apply {
+            setBaseColor(Color4(0.12f, 0.23f, 0.26f, 1f)); setRoughness(0.72f)
+        })
+    }
     val handle = remember { handle(radius) }
 
     SpatialView(
@@ -74,7 +80,9 @@ fun HomeStage() {
             }
         },
         initial = { content, attachments ->
-            for (e in listOf(rope.entity, other.entity, guide.entity, handle)) e.components[TransformComponent::class.java]?.setPosition(HOME)
+            for (e in listOf(rope.entity, other.entity, post, guide.entity, handle)) e.components[TransformComponent::class.java]?.setPosition(HOME)
+            post.enabled = false
+            content.addEntity(post)
             content.addEntity(rope.entity)
             other.entity.enabled = false
             content.addEntity(other.entity)
@@ -91,6 +99,7 @@ fun HomeStage() {
             val at = FloatArray(3)
             content.subscribe(SceneEvents.Update::class.java) { tick ->
                 if (!bench.tick(tick.deltaTime)) return@subscribe
+                post.enabled = bench.knot.post > 0f
                 bench.shape(line); rope.update(line)
                 other.entity.enabled = bench.knot.companionRope(bench.tight, otherLine)
                 if (other.entity.selfEnabled) other.update(otherLine)
@@ -131,8 +140,13 @@ private fun Panel(bench: Bench) {
         bench.knots.withIndex().filter { it.value.id != "granny" }.chunked(3).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEach { (i, k) -> Button(onClick = { bench.choose(i) }, enabled = i != bench.index) { Text(k.name.removeSuffix(" knot")) } }
-                if (row.any { it.value.id == "reef" }) Button(onClick = bench::challenge, enabled = !bench.quiz) { Text("Spot the mistake") }
+                if (row.any { it.value.id == "reef" } && !bench.quiz) {
+                    Button(onClick = bench::preview) { Text(if (bench.laid >= 1f) "Restart" else "Show knot") }
+                }
             }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Button(onClick = bench::challenge, enabled = !bench.quiz) { Text("Spot the mistake") }
         }
     }
 }

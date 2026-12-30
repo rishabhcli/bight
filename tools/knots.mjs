@@ -4,6 +4,12 @@ import {spline} from './geom.mjs';
 // Joining them in front gives 6_3.
 // Loose layouts, viewed from the front with +z toward the viewer. Units are rope-relative, scaled later.
 // "far" closes the open rope well away from the knot so its type can be checked.
+export const hitch=u=>{
+ const h=1.45-.55*u, r=1.8-.43*u, d=.6-.18*u;
+ const half=[[-6-u,d,r],[-2,d,r],[0,d,r],[.76*r,.8*h,.78*r],[r,h,0],[.71*r,h,-.71*r],[0,h,-r],[-.71*r,h,-.71*r],[-r,h,0],[-.8*r,h,.82*r],[-1.05,.9*h,r+.65],[-.5,.4*h,r+.7]];
+ return [...half,[0,0,r+.7],...half.reverse().map(([x,y,z])=>[-x,-y,z])];
+};
+
 export const KNOTS={
   overhand:{ctrl:[[0,7,0],[0,4,0],[0,2.4,-0.1],[-0.25,1.3,-0.45],[-1.1,-0.1,-0.1],[-0.9,-1.4,0],[0.3,-1.75,-0.3],[1.5,-0.9,0.1],[1.45,0.6,0.4],[0.3,1.35,0.5],[-0.9,1.15,0.1],[-1.75,0.35,-0.6],[-1.2,-0.45,-0.95],[-0.2,-0.75,-0.1],[0.35,-1.6,0.65],[0.6,-3,0.3],[0.6,-5,0]],
     far:[[0.6,-60,0],[60,-60,3],[60,60,3],[0,60,0]],alex:3,
@@ -27,6 +33,11 @@ export const KNOTS={
     steps:[[0.43,'Make a small loop. The rope crosses in front of the standing part.'],[0.735,'Leave a big loop below, as wide as you need.'],[0.82,'Come up through the small loop from behind.'],[0.86,'Go behind the standing part.'],[0.91,'Come round to the front.'],[1,'Go back down through the small loop.']],
     finish:'Hold the big loop and pull the standing part.'},
   reef:reef(false), granny:reef(true),
+  // animatedknots.com/clove-hitch-knot-rope-end, cloveendR6.jpg turned a quarter turn.
+  clove:{ctrl:hitch(0),tight:hitch,post:1.12,alex:1,det:1,far:[[60,-1,3],[60,60,3],[-60,60,3],[-60,1,3]],
+    name:'Clove hitch',use:'A temporary tie around a post. It can slip if the pull changes direction.',
+    steps:[[.45,'Wind the tail around the back of the post. Return on the left.'],[.55,'Cross in front of the standing part, slanting down to the right.'],[.79,'Take a second turn behind the post, below the first.'],[1,'Slide the tail under the diagonal and out to the right.']],
+    finish:'Pull the two ends in opposite directions.'},
 };
 export const line=(k,n=160)=>spline(KNOTS[k].ctrl,n);
 export function bend(granny) {

@@ -27,6 +27,22 @@ class LeadTest {
         assertEquals(listOf(true, false, true, false, true, false), g.passes.map { it.front })
     }
 
+    @Test fun cloveHitchGoesTwiceAroundThePostAndTucksBehind() {
+        val k = knots.single { it.id == "clove" }
+        assertEquals(listOf(true, true, false, false), k.passes.map { it.front })
+        val rope = FloatArray(720)
+        for (frame in 0..20) {
+            k.tighten(frame / 20f, rope)
+            var turn = 0.0
+            for (i in 3 until rope.size step 3) {
+                val x = rope[i]; val z = rope[i+2]; val a = rope[i-3]; val b = rope[i-1]
+                assertTrue(kotlin.math.hypot(x,z) > k.post + .0085f)
+                turn += kotlin.math.atan2(b*x-a*z, a*x+b*z)
+            }
+            assertTrue(turn in (4*Math.PI)..(5*Math.PI))
+        }
+    }
+
     /** Walk the hand along the real path, multiplied by [gain], as a far pinch would. */
     private fun walk(knot: Knot, gain: Float, depth: Boolean, flip: Boolean = false): Pair<Lead, Set<Lead.Feel>> {
         val lead = Lead(knot); val a = FloatArray(3); val b = FloatArray(3); val seen = mutableSetOf<Lead.Feel>()

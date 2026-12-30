@@ -4,25 +4,46 @@ const unit=x=>{while (x>1.5 && x%2<1e-6) x/=2; return Math.round(x);}, S=0.045, 
 const flat=f=>f.flat().map(v=>+(v*S).toFixed(4));
 for (const k in KNOTS) {
   if(KNOTS[k].mate) {out[k]=compileBend(k,KNOTS[k]);continue;}
-  const l=relax(line(k,240),2.7*R/S,12), type=unit(alexander(close(l,KNOTS[k].far),2)), gap=clearance(l,12).best*S;
+  const l=KNOTS[k].post?line(k,240):relax(line(k,240),2.7*R/S,12), type=unit(alexander(close(l,KNOTS[k].far),2)), gap=clearance(l,12).best*S;
   const checkDet=f=>{ if (KNOTS[k].det && determinant(close(f,KNOTS[k].far))!==KNOTS[k].det) throw Error(k+': wrong determinant'); };
   checkDet(l);
   if (type!==KNOTS[k].alex) throw Error(`${k}: expected ${KNOTS[k].alex}, got ${type}`);
   if (gap<2*R) throw Error(`${k}: strands ${(gap*1000).toFixed(1)} mm apart, rope is ${(2000*R).toFixed(0)} mm`);
   // Pull it tight, and check that no frame lets the rope pass through itself or become another knot.
-  const {frames,worst}=tighten(l,{width:2*R/S,...KNOTS[k].tight});
+  const {frames,worst}=KNOTS[k].post?aroundPost(KNOTS[k]):tighten(l,{width:2*R/S,...KNOTS[k].tight});
   if (worst<0.95*2*R/S) throw Error(`${k}: rope overlaps itself while tightening`);
   for (const f of frames) if (unit(alexander(close(f,KNOTS[k].far),2))!==type) throw Error(`${k}: knot changed while tightening`);
   frames.forEach(checkDet);
   // Each time the tail passes another strand: where, and whether it goes in front or behind.
   const passes=crossings(l,[1e-4,1e-4]).filter(c=>Math.max(c.over,c.under)<239).map(c=>({at:Math.max(c.over,c.under)/239,other:Math.min(c.over,c.under)/239,front:c.over>c.under})).sort((a,b)=>a.at-b.at);
   const {name,use,steps,finish}=KNOTS[k];
-  out[k]={name,use,finish,steps:steps.map(([to,text])=>({to,text})),passes,points:flat(l),tight:frames.slice(1).map(flat)};
+  out[k]={name,use,post:(KNOTS[k].post||0)*S,finish,steps:steps.map(([to,text])=>({to,text})),passes,points:flat(l),tight:frames.slice(1).map(flat)};
   console.log(k,'type',type,'loose gap mm',(gap*1000).toFixed(1),'tight frames',frames.length-1,'passes',passes.map(p=>p.at.toFixed(2)+(p.front?'F':'B')).join(' '));
 }
 fs.mkdirSync('../app/src/main/assets',{recursive:true}); fs.writeFileSync('../app/src/main/assets/knots.json',JSON.stringify({radius:R,knots:out}));
 // Join the two upper ends above the knot and the two lower ends below it.
 // Both closures give 9. Only the reef changes handedness at the second half.
+// An open hitch alone can untie: check its wraps around the post as well as its closure.
+function aroundPost(spec) {
+  const frames=[];
+  let worst=Infinity;
+  for (let i=0;i<=20;i++) {
+    const p=spline(spec.tight(i/20),240);
+    let turn=0;
+    for(let j=1;j<p.length;j++) {
+      const [x,,z]=p[j-1], [u,,v]=p[j];
+      turn+=Math.atan2(z*u-x*v,x*u+z*v);
+      if(segments(p[j-1],p[j],[0,-5,0],[0,5,0]).d < spec.post+R/S) throw Error('post collision');
+    }
+    const cr=crossings(p,[.0001,.0001]).filter(c=>Math.max(c.over,c.under)<239);
+    if(turn<4*Math.PI || turn>5*Math.PI || cr.length!==4 || cr.filter(c=>c.sign===1).length!==2)
+      throw Error('wrong hitch wraps');
+    worst=Math.min(worst,clearance(p,12).best);
+    frames.push(p);
+  }
+  return {frames,worst};
+}
+
 function compileBend(k, spec) {
   const {ctrl,mate,name,use,finish,steps,tight}=spec, a=[], b=[];
   let passes;

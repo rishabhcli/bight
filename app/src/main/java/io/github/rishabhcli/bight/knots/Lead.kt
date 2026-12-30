@@ -43,6 +43,14 @@ class Lead(private val knot: Knot, start: Float = Knot.START) {
             if (d < best) { best = d; at = t }
             t += 0.002f
         }
+        // A post blocks the hand even before the first rope crossing.
+        if (depth && knot.post > 0f) {
+            knot.point(at, p)
+            if (kotlin.math.abs(p[0]) < knot.post && p[2] < -knot.post && z > -knot.post) {
+                shouldBeFront = false
+                return Feel.WRONG_SIDE
+            }
+        }
         // Hold the tail just short of a strand until the hand is on the side it should pass.
         val pass = if (depth) knot.passes.firstOrNull { it.at > laid && it.at < laid + PASS_AHEAD } else null
         if (pass != null) {

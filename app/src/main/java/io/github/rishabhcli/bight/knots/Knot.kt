@@ -14,6 +14,7 @@ class Pass(val at: Float, val other: Float, val front: Boolean, val mate: Boolea
 class Knot(
     val id: String,
     val name: String,
+    val post: Float,
     val use: String,
     val finish: String,
     val steps: List<Step>,
@@ -126,7 +127,7 @@ class Knot(
                 val k = knots.getJSONObject(id)
                 val steps = k.getJSONArray("steps"); val passes = k.getJSONArray("passes"); val tight = k.getJSONArray("tight")
                 Knot(
-                    id, k.getString("name"), k.getString("use"), k.getString("finish"),
+                    id, k.getString("name"), k.optDouble("post", 0.0).toFloat(), k.getString("use"), k.getString("finish"),
                     List(steps.length()) { steps.getJSONObject(it).run { Step(getDouble("to").toFloat(), getString("text")) } },
                     List(passes.length()) { passes.getJSONObject(it).run { Pass(getDouble("at").toFloat(), getDouble("other").toFloat(), getBoolean("front"), optBoolean("mate"), optInt("sign")) } },
                     floats(k.getJSONArray("points")),

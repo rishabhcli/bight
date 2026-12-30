@@ -52,6 +52,12 @@ class Bench(val knots: List<Knot>) {
         response = "Right. This is the reef. Orange now crosses in front at both turns on the left."
     }
     fun choose(i: Int) { quiz = false; response = ""; index = i; hands = false; reset() }
+    fun preview() {
+        hands = false
+        val replay = laid >= 1f
+        reset()
+        if (!replay) { laid = 1f; targetLaid = 1f }
+    }
     fun next() {
         response = ""
         lead = null
