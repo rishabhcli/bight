@@ -61,7 +61,7 @@ class Lead(private val knot: Knot, start: Float = Knot.START) {
             val margin = kotlin.math.abs(p[2] - otherZ) * 0.45f
             if (side < margin) {
                 val stop = pass.at - 0.006f
-                if (at >= stop) { laid = maxOf(laid, stop); shouldBeFront = pass.front; return Feel.WRONG_SIDE }
+                if (at >= stop || kotlin.math.hypot(x - p[0], y - p[1]) < 0.005f) { laid = maxOf(laid, stop); shouldBeFront = pass.front; return Feel.WRONG_SIDE }
             }
         }
         if (at <= laid) return Feel.WAITING
@@ -71,7 +71,7 @@ class Lead(private val knot: Knot, start: Float = Knot.START) {
 
     companion object {
         private const val LOOK_AHEAD = 0.035f
-        private const val PASS_AHEAD = 0.03f
+        private const val PASS_AHEAD = LOOK_AHEAD + 0.006f
         private const val LEASH = 0.045f
     }
 }

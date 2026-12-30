@@ -43,6 +43,22 @@ class LeadTest {
         }
     }
 
+    @Test fun crossingGateRejectsAWrongHandEvenOnALongMove() {
+        val k = knots.single { it.id == "reef" }
+        val pass = k.passes.first()
+        val target = FloatArray(3)
+        k.point(pass.at, target)
+        val other = FloatArray(3)
+        k.crossing(pass, other)
+        val lead = Lead(k, pass.at - .032f)
+        val hand = lead.hand
+        val result = lead.by(target[0] - hand[0], target[1] - hand[1], other[2] - hand[2], true)
+        assertTrue("$result ${lead.laid} ${pass.at}", result == Lead.Feel.WRONG_SIDE && lead.laid < pass.at)
+        assertTrue(lead.shouldBeFront)
+        lead.by(target[0] - hand[0], target[1] - hand[1], target[2] - hand[2], true)
+        assertTrue(lead.laid >= pass.at - .001f)
+    }
+
     /** Walk the hand along the real path, multiplied by [gain], as a far pinch would. */
     private fun walk(knot: Knot, gain: Float, depth: Boolean, flip: Boolean = false): Pair<Lead, Set<Lead.Feel>> {
         val lead = Lead(knot); val a = FloatArray(3); val b = FloatArray(3); val seen = mutableSetOf<Lead.Feel>()

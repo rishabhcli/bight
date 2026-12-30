@@ -40,6 +40,7 @@ import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Text
 import com.pico.spatial.ui.foundation.content.SpatialView
 import com.pico.spatial.ui.foundation.gesture.TargetEntity
+import com.pico.spatial.ui.foundation.gesture.data.InteractionKind
 import com.pico.spatial.ui.foundation.gesture.detectSpatialDragGesture
 import com.pico.spatial.ui.platform.LengthUnit
 import com.pico.spatial.ui.platform.LocalPhysicalLengthConverter
@@ -76,6 +77,7 @@ fun HomeStage() {
                 onDragCancel = { bench.release() },
             ) {
                 fun m(px: Float) = with(density) { metres.dpToLength(px.toDp(), LengthUnit.Meters) }
+                bench.depth = it.interactionKind == InteractionKind.DirectPinch || it.interactionKind == InteractionKind.Poke
                 bench.drag(m(it.dragAmount.x), -m(it.dragAmount.y), m(it.dragAmount.z))
             }
         },

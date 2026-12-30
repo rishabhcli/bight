@@ -80,7 +80,7 @@ class Bench(val knots: List<Knot>) {
         laid = l.laid; targetLaid = laid; dirty = true
         if (feel == Lead.Feel.DONE) { lead = null; targetTight = 1f }
     }
-    fun release() { lead = null }
+    fun release() { lead = null; depth = false }
 
     /** Advance the animation. False when nothing moved, so the mesh can be left alone. */
     fun tick(seconds: Float): Boolean {
